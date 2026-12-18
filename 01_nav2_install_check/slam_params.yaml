@@ -1,0 +1,79 @@
+slam_toolbox:
+  ros__parameters:
+
+    # Plugin params
+    solver_plugin: solver_plugins::CeresSolver    # Nonlinear solver implementation, unitless
+    ceres_linear_solver: SPARSE_NORMAL_CHOLESKY   # Linear system solver, unitless
+    ceres_preconditioner: SCHUR_JACOBI            # Linear solver preconditioner, unitless
+    ceres_trust_strategy: LEVENBERG_MARQUARDT     # Optimization step strategy, unitless
+    ceres_dogleg_type: TRADITIONAL_DOGLEG         # Dogleg step method, unitless
+    ceres_loss_function: None                     # Robust loss function, unitless
+
+    # ROS Parameters
+    odom_frame: odom                              # Odometry coordinate frame, frame name
+    map_frame: map                                # Map coordinate frame, frame name
+    base_frame: base_link                         # Robot base coordinate frame, frame name
+    scan_topic: /scan                             # Laser scan input topic, topic name
+    use_map_saver: true                           # Enable map saving service, boolean
+    mode: mapping                                 # SLAM operating mode, mode name
+
+    #* if you'd like to immediately start continuing a map at a given pose
+    #* or at the dock, but they are mutually exclusive, if pose is given
+    #* will use pose
+    # map_file_name: test_steve                   # Existing map file to continue, file name
+    # map_start_pose: [0.0, 0.0, 0.0]             # Initial map pose [x, y, yaw], m and rad
+    # map_start_at_dock: true                     # Start from dock pose, boolean
+
+    debug_logging: false                          # Enable detailed debug logs, boolean
+    throttle_scans: 1                             # Process every Nth laser scan, scans
+    transform_publish_period: 0.02                # Transform publication interval, s
+    map_update_interval: 5.0                      # Map publication interval, s
+    resolution: 0.05                              # Map cell size, m/cell
+    restamp_tf: false                             # Replace incoming transform timestamps, boolean
+    min_laser_range: 0.0                          # Ignore scan returns below this range, m
+    max_laser_range: 20.0                         # Ignore scan returns above this range, m
+    minimum_time_interval: 0.5                    # Minimum time between processed scans, s
+    transform_timeout: 0.2                        # Wait time for transforms, s
+    tf_buffer_duration: 30.0                      # Transform history kept in buffer, s
+    stack_size_to_use: 40000000                   # Thread stack size, bytes
+    enable_interactive_mode: true                 # Enable interactive pose/map tools, boolean
+
+    # General Parameters
+    use_scan_matching: true                       # Align scans against the map, boolean
+    use_scan_barycenter: true                     # Use scan center for pose estimation, boolean
+    minimum_travel_distance: 0.5                  # Translation before adding a scan, m
+    minimum_travel_heading: 0.5                   # Rotation before adding a scan, rad
+    check_min_dist_and_heading_precisely: false   # Check motion thresholds precisely, boolean
+    scan_buffer_size: 10                          # Scans retained for matching, scans
+    scan_buffer_maximum_scan_distance: 10.0       # Maximum buffer scan separation, m
+    link_match_minimum_response_fine: 0.1         # Minimum fine-match score for links, unitless
+    link_scan_maximum_distance: 1.5               # Maximum distance for linked scans, m
+    loop_search_maximum_distance: 3.0             # Maximum range for loop search, m
+    do_loop_closing: true                         # Enable loop closure, boolean
+    loop_match_minimum_chain_size: 10             # Minimum scans in a loop candidate, scans
+    loop_match_maximum_variance_coarse: 3.0       # Maximum coarse-match variance, unitless
+    loop_match_minimum_response_coarse: 0.35      # Minimum coarse-match score, unitless
+    loop_match_minimum_response_fine: 0.45        # Minimum fine-match score, unitless
+
+    # Correlation Parameters - Correlation Parameters
+    correlation_search_space_dimension: 0.5       # Local matching search width, m
+    correlation_search_space_resolution: 0.01     # Local search step size, m
+    correlation_search_space_smear_deviation: 0.1 # Local response smoothing deviation, m
+
+    # Correlation Parameters - Loop Closure Parameters
+    loop_search_space_dimension: 8.0              # Loop-closure search width, m
+    loop_search_space_resolution: 0.05            # Loop-closure search step size, m
+    loop_search_space_smear_deviation: 0.03       # Loop response smoothing deviation, m
+
+    # Scan Matcher Parameters
+    distance_variance_penalty: 0.5                # Penalty for distance uncertainty, unitless
+    angle_variance_penalty: 1.0                   # Penalty for angle uncertainty, unitless
+
+    fine_search_angle_offset: 0.00349             # Fine angular search half-width, rad
+    coarse_search_angle_offset: 0.349             # Coarse angular search half-width, rad
+    coarse_angle_resolution: 0.0349               # Coarse angular search step, rad
+    minimum_angle_penalty: 0.9                    # Minimum angular penalty weight, unitless
+    minimum_distance_penalty: 0.5                 # Minimum distance penalty weight, unitless
+    use_response_expansion: true                  # Expand search when match score is low, boolean
+    min_pass_through: 2                           # Minimum scan hits for occupied cell, scans
+    occupancy_threshold: 0.1                      # Occupancy probability threshold, ratio
