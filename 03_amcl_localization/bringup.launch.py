@@ -1,8 +1,8 @@
 import os
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess, TimerAction, IncludeLaunchDescription
+from launch.actions import ExecuteProcess, TimerAction#, IncludeLaunchDescription
 from launch_ros.actions import Node, SetParameter
-from launch.launch_description_sources import PythonLaunchDescriptionSource
+#from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 
 HERE        = os.path.dirname(os.path.realpath(__file__)    )
@@ -13,8 +13,11 @@ CONTROLLERS = os.path.join   (HERE, 'controllers.yaml'      )
 BRIDGE      = os.path.join   (HERE, 'bridge.yaml'           )
 RVIZ        = os.path.join   (HERE, 'robot.rviz'            )
 EKF         = os.path.join   (HERE, 'ekf.yaml'              )
-SLAM        = os.path.join   (HERE, 'slam_params.yaml'      )
-SLAM_LAUNCH = os.path.join   (HERE, 'online_async_launch.py')
+#SLAM        = os.path.join   (HERE, 'slam_params.yaml'      )
+#SLAM_LAUNCH = os.path.join   (HERE, 'online_async_launch.py')
+MAP         = os.path.join   (HERE, 'maps', 'room_map.yaml' )
+RVIZ_MAP    = os.path.join   (HERE, 'nav.rviz'              )
+NAV2_PARAMS = os.path.join   (HERE, 'nav2_params.yaml'      )
 
 
 def generate_launch_description():
@@ -34,16 +37,44 @@ def generate_launch_description():
     rviz_node = Node(
         package='rviz2',
         executable='rviz2',
-        arguments=['-d', RVIZ] if os.path.exists(RVIZ) else [],
+#        arguments=['-d', RVIZ] if os.path.exists(RVIZ) else [],
+        arguments=['-d', RVIZ_MAP] if os.path.exists(RVIZ_MAP) else [],
         output='screen'
     )
 
-    slam_node = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(SLAM_LAUNCH),
-        launch_arguments={
-            'slam_params_file': SLAM,
-            'use_sim_time': 'true',
-        }.items(),
+#    slam_node = IncludeLaunchDescription(
+#        PythonLaunchDescriptionSource(SLAM_LAUNCH),
+#        launch_arguments={
+#            'slam_params_file': SLAM,
+#            'use_sim_time': 'true',
+#        }.items(),
+#    )
+
+    map_server = Node(
+        package='nav2_map_server',
+        executable='map_server',
+        name='map_server',
+        output='screen',
+        parameters=[NAV2_PARAMS, {'yaml_filename': MAP}],
+    )
+
+    amcl_node = Node(
+        package='nav2_amcl',
+        executable='amcl',
+        name='amcl',
+        output='screen',
+        parameters=[NAV2_PARAMS],
+    )
+
+    lifecycle_manager = Node(
+        package='nav2_lifecycle_manager',
+        executable='lifecycle_manager',
+        name='lifecycle_manager_map',
+        output='screen',
+        parameters=[{
+            'autostart': True,
+            'node_names': ['map_server', 'amcl'],
+        }],
     )
 
     return LaunchDescription([
@@ -94,6 +125,6 @@ def generate_launch_description():
 
         TimerAction(
             period=6.0,
-            actions=[slam_node, rviz_node]
+            actions=[map_server,amcl_node, lifecycle_manager, rviz_node]   # slam_node
         ),
     ])
