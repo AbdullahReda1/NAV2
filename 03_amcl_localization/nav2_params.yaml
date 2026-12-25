@@ -2,11 +2,11 @@
 amcl:
   ros__parameters:                                          # Parameters consumed by this ROS node, parameter group.
     # Motion noise: alpha values model uncertainty from robot translation and rotation.
-    alpha1: 0.2                                             # Rotation noise from rotation, unitless.
-    alpha2: 0.2                                             # Rotation noise from translation, unitless.
-    alpha3: 0.2                                             # Translation noise from translation, unitless.
-    alpha4: 0.2                                             # Translation noise from rotation, unitless.
-    alpha5: 0.2                                             # Additional lateral motion noise, unitless.
+    alpha1: 0.2                                             # Rotation noise from rotation, stored as a 0->1 fraction.
+    alpha2: 0.2                                             # Rotation noise from translation, stored as a 0->1 fraction.
+    alpha3: 0.2                                             # Translation noise from translation, stored as a 0->1 fraction.
+    alpha4: 0.2                                             # Translation noise from rotation, stored as a 0->1 fraction.
+    alpha5: 0.2                                             # Additional lateral motion noise, stored as a 0->1 fraction.
     base_frame_id: "base_link"                              # Robot body frame, frame ID.
     set_initial_pose: true                                  # Initialize from the configured pose, boolean.
     initial_pose:                                           # Initial robot pose in the map, parameter group.
@@ -30,8 +30,8 @@ amcl:
     odom_frame_id: "odom"                                   # Odometry frame used by the motion model, frame ID.
     pf_err: 0.05                                            # Particle filter population error tolerance, % (stored as a 0->1 fraction).
     pf_z: 0.99                                              # Particle filter confidence quantile, % (stored as a 0->1 fraction).
-    recovery_alpha_fast: 0.0                                # Fast recovery average; zero disables recovery, unitless.
-    recovery_alpha_slow: 0.0                                # Slow recovery average; zero disables recovery, unitless.
+    recovery_alpha_fast: 0.0                                # Fast recovery average; zero disables recovery, stored as a 0->1 fraction.
+    recovery_alpha_slow: 0.0                                # Slow recovery average; zero disables recovery, stored as a 0->1 fraction.
     resample_interval: 1                                    # Updates between particle resampling, updates.
     robot_model_type: "nav2_amcl::DifferentialMotionModel"  # Differential-drive motion model, type/name.
     save_pose_rate: 0.5                                     # Rate for publishing saved poses, Hz.
@@ -126,8 +126,8 @@ controller_server:
       iteration_count: 1                                # Optimization iterations per controller cycle, iterations.
       prune_distance: 1.7                               # Path distance behind the robot removed from consideration, m.
       transform_tolerance: 0.1                          # Allowed delay for coordinate transforms, s.
-      temperature: 0.3                                  # Controls how strongly trajectory costs affect sampling, unitless.
-      gamma: 0.015                                      # Controls MPPI control sequence update strength, unitless.
+      temperature: 0.3                                  # Controls how strongly trajectory costs affect sampling, stored as a 0->1 fraction.
+      gamma: 0.015                                      # Controls MPPI control sequence update strength, stored as a 0->1 fraction.
       motion_model: "DiffDrive"                         # Kinematic model used to predict robot movement, type/name.
       visualize: true                                   # Publish candidate trajectories for visualization, boolean.
       regenerate_noises: true                           # Generate a new noise sequence for each optimization, boolean.
@@ -191,7 +191,7 @@ controller_server:
         offset_from_furthest: 4                         # Path point offset used as the critic target, points.
         threshold_to_consider: 0.5                      # Distance within which this critic becomes active, m.
         max_angle_to_furthest: 1.0                      # Largest heading difference considered by this critic, rad.
-        mode: 0                                         # Selects the path-angle scoring behavior, unitless.
+        mode: 0                                         # Selects the path-angle scoring behavior, unit/mode.
       # TwirlingCritic:
       #   enabled: true
       #   twirling_cost_power: 1
@@ -214,7 +214,7 @@ local_costmap:
       plugins: ["voxel_layer", "inflation_layer"]  # Enabled costmap plugin list, plugin list.
       inflation_layer:                             # Obstacle inflation costmap layer, parameter group.
         plugin: "nav2_costmap_2d::InflationLayer"  # Adds rising obstacle costs around lethal cells, type/name.
-        cost_scaling_factor: 3.0                   # How quickly inflation costs fall with distance, unitless.
+        cost_scaling_factor: 3.0                   # How quickly inflation costs fall with distance, stored as a 0->1 fraction.
         inflation_radius: 0.70                     # Distance around obstacles assigned inflated costs, m.
       voxel_layer:                                 # 3D obstacle voxel costmap layer, parameter group.
         plugin: "nav2_costmap_2d::VoxelLayer"      # Builds obstacles from 3D sensor observations, type/name.
@@ -273,7 +273,7 @@ global_costmap:
         map_subscribe_transient_local: True                           # Receive the latest latched map for late subscribers, boolean.
       inflation_layer:                                                # Obstacle inflation costmap layer, parameter group.
         plugin: "nav2_costmap_2d::InflationLayer"                     # Adds rising obstacle costs around lethal cells, type/name.
-        cost_scaling_factor: 3.0                                      # How quickly inflation costs fall with distance, unitless.
+        cost_scaling_factor: 3.0                                      # How quickly inflation costs fall with distance, stored as a 0->1 fraction.
         inflation_radius: 0.7                                         # Distance around obstacles assigned inflated costs, m.
       always_send_full_costmap: True                                  # Publish the complete costmap instead of updates, boolean.
 
@@ -467,7 +467,7 @@ docking_server:
       external_detection_rotation_roll: -1.57               # Detected dock pose roll correction in radians, rad.
       external_detection_rotation_pitch: -1.57              # Detected dock pose pitch correction in radians, rad.
       external_detection_rotation_yaw: 0.0                  # Detected dock pose heading correction in radians, rad.
-      filter_coef: 0.1                                      # Smoothing coefficient for external dock detections, unitless.
+      filter_coef: 0.1                                      # Smoothing coefficient for external dock detections, stored as a 0->1 fraction.
 
     # Dock instances
     # The following example illustrates configuring dock instances.
@@ -478,8 +478,8 @@ docking_server:
     #   pose: [0.0, 0.0, 0.0]
 
     controller:                                             # Dock approach controller settings, parameter group.
-      k_phi: 3.0                                            # Heading error feedback gain for dock approach, unitless.
-      k_delta: 2.0                                          # Lateral error feedback gain for dock approach, unitless.
+      k_phi: 3.0                                            # Heading error feedback gain for dock approach, stored as a 0->1 fraction.
+      k_delta: 2.0                                          # Lateral error feedback gain for dock approach, stored as a 0->1 fraction.
       v_linear_min: 0.15                                    # Minimum forward speed during dock approach, m/s.
       v_linear_max: 0.15                                    # Maximum forward speed during dock approach, m/s.
       use_collision_detection: true                         # Check predicted docking motion for collisions, boolean.
