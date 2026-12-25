@@ -1,63 +1,67 @@
+# AMCL node: estimates the robot pose in the map by matching laser scans to the map.
 amcl:
-  ros__parameters:
-    alpha1: 0.2
-    alpha2: 0.2
-    alpha3: 0.2
-    alpha4: 0.2
-    alpha5: 0.2
-    base_frame_id: "base_link"
-    set_initial_pose: true
-    initial_pose:
-      x: 0.0
-      y: 0.0
-      z: 0.0
-      yaw: 0.0
-    beam_skip_distance: 0.5
-    beam_skip_error_threshold: 0.9
-    beam_skip_threshold: 0.3
-    do_beamskip: false
-    global_frame_id: "map"
-    lambda_short: 0.1
-    laser_likelihood_max_dist: 2.0
-    laser_max_range: 100.0
-    laser_min_range: -1.0
-    laser_model_type: "likelihood_field"
-    max_beams: 60
-    max_particles: 2000
-    min_particles: 500
-    odom_frame_id: "odom"
-    pf_err: 0.05
-    pf_z: 0.99
-    recovery_alpha_fast: 0.0
-    recovery_alpha_slow: 0.0
-    resample_interval: 1
-    robot_model_type: "nav2_amcl::DifferentialMotionModel"
-    save_pose_rate: 0.5
-    sigma_hit: 0.2
-    tf_broadcast: true
-    transform_tolerance: 1.0
-    update_min_a: 0.2
-    update_min_d: 0.25
-    z_hit: 0.5
-    z_max: 0.05
-    z_rand: 0.5
-    z_short: 0.05
-    scan_topic: scan
+  ros__parameters:                                          # Parameters consumed by this ROS node.
+    # Motion noise: alpha values model uncertainty from robot translation and rotation.
+    alpha1: 0.2                                             # Rotation noise from rotation
+    alpha2: 0.2                                             # Rotation noise from translation
+    alpha3: 0.2                                             # Translation noise from translation
+    alpha4: 0.2                                             # Translation noise from rotation
+    alpha5: 0.2                                             # Additional lateral motion noise
+    base_frame_id: "base_link"                              # Robot body frame
+    set_initial_pose: true                                  # Initialize from the configured pose
+    initial_pose:                                           # Initial robot pose in the map.
+      x: 0.0                                                # Initial map-frame x position
+      y: 0.0                                                # Initial map-frame y position
+      z: 0.0                                                # Initial map-frame z position
+      yaw: 0.0                                              # Initial heading in radians
+    beam_skip_distance: 0.5                                 # Distance threshold for skipping map-inconsistent beams
+    beam_skip_error_threshold: 0.9                          # Error fraction that disables beam skipping
+    beam_skip_threshold: 0.3                                # Required fraction of agreeing beams
+    do_beamskip: false                                      # Enable skipping disagreeing laser beams
+    global_frame_id: "map"                                  # Map frame used for localization
+    lambda_short: 0.1                                       # Exponential rate for unexpectedly short readings
+    laser_likelihood_max_dist: 2.0                          # Maximum obstacle distance used by likelihood field
+    laser_max_range: 100.0                                  # Maximum accepted laser range
+    laser_min_range: -1.0                                   # Use the sensor-reported minimum range
+    laser_model_type: "likelihood_field"                    # Laser measurement probability model
+    max_beams: 60                                           # Maximum scan beams used per update
+    max_particles: 2000                                     # Upper bound for particle set size
+    min_particles: 500                                      # Lower bound for particle set size
+    odom_frame_id: "odom"                                   # Odometry frame used by the motion model
+    pf_err: 0.05                                            # Particle filter population error tolerance
+    pf_z: 0.99                                              # Particle filter confidence quantile
+    recovery_alpha_fast: 0.0                                # Fast recovery average; zero disables recovery
+    recovery_alpha_slow: 0.0                                # Slow recovery average; zero disables recovery
+    resample_interval: 1                                    # Updates between particle resampling
+    robot_model_type: "nav2_amcl::DifferentialMotionModel"  # Differential-drive motion model
+    save_pose_rate: 0.5                                     # Saved pose publication rate in Hz
+    sigma_hit: 0.2                                          # Standard deviation for valid laser hits
+    tf_broadcast: true                                      # Publish the map-to-odom transform
+    transform_tolerance: 1.0                                # Allowed transform timing tolerance in seconds
+    update_min_a: 0.2                                       # Rotation needed before updating localization, radians
+    update_min_d: 0.25                                      # Translation needed before updating localization, meters
+    z_hit: 0.5                                              # Weight for measurements matching obstacles
+    z_max: 0.05                                             # Weight for maximum-range measurements
+    z_rand: 0.5                                             # Weight for random measurements
+    z_short: 0.05                                           # Weight for unexpectedly short measurements
+    scan_topic: scan                                        # Laser scan input topic
 
+
+# BT navigator node: runs behavior trees for navigation actions and recovery behavior.
 bt_navigator:
-  ros__parameters:
-    global_frame: map
-    robot_base_frame: base_link
-    odom_topic: /odom
-    bt_loop_duration: 10
-    default_server_timeout: 20
-    wait_for_service_timeout: 1000
-    action_server_result_timeout: 900.0
-    navigators: ["navigate_to_pose", "navigate_through_poses"]
-    navigate_to_pose:
-      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
-    navigate_through_poses:
-      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+  ros__parameters:                                                # Parameters consumed by this ROS node.
+    global_frame: map                                             # Frame used for global navigation poses and paths.
+    robot_base_frame: base_link                                   # Frame attached to the robot body.
+    odom_topic: /odom                                             # Odometry input used to track robot motion.
+    bt_loop_duration: 10                                          # Time between behavior tree ticks, in milliseconds.
+    default_server_timeout: 20                                    # Wait time for navigation action servers, in seconds.
+    wait_for_service_timeout: 1000                                # Wait time for required services, in milliseconds.
+    action_server_result_timeout: 900.0                           # How long completed action results remain available.
+    navigators: ["navigate_to_pose", "navigate_through_poses"]    # Navigation action types served by the behavior tree.
+    navigate_to_pose:                                             # Enables this behavior tree navigation action.
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"        # Runs the behavior tree for a single target pose.
+    navigate_through_poses:                                       # Enables this behavior tree navigation action.
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"  # Runs the behavior tree across multiple target poses.
     # 'default_nav_through_poses_bt_xml' and 'default_nav_to_pose_bt_xml' are use defaults:
     # nav2_bt_navigator/navigate_to_pose_w_replanning_and_recovery.xml
     # nav2_bt_navigator/navigate_through_poses_w_replanning_and_recovery.xml
@@ -67,205 +71,212 @@ bt_navigator:
     # Built-in plugins are added automatically
     # plugin_lib_names: []
 
-    error_code_names:
-      - compute_path_error_code
-      - follow_path_error_code
+    error_code_names:                                             # Error codes reported by navigation actions.
+      - compute_path_error_code                                   # Error reported when path computation fails.
+      - follow_path_error_code                                    # Error reported when path following fails.
 
+
+# Controller node: follows paths and checks progress and goal completion.
 controller_server:
-  ros__parameters:
-    controller_frequency: 20.0
-    costmap_update_timeout: 0.30
-    min_x_velocity_threshold: 0.001
-    min_y_velocity_threshold: 0.5
-    min_theta_velocity_threshold: 0.001
-    failure_tolerance: 0.3
-    progress_checker_plugins: ["progress_checker"]
-    goal_checker_plugins: ["general_goal_checker"] # "precise_goal_checker"
-    controller_plugins: ["FollowPath"]
-    use_realtime_priority: false
+  ros__parameters:                                      # Parameters consumed by this ROS node.
+    controller_frequency: 20.0                          # Rate at which velocity commands are computed.
+    costmap_update_timeout: 0.30                        # Maximum wait for a fresh costmap before control.
+    min_x_velocity_threshold: 0.001                     # Ignore smaller forward or reverse velocity values.
+    min_y_velocity_threshold: 0.5                       # Ignore smaller lateral velocity values.
+    min_theta_velocity_threshold: 0.001                 # Ignore smaller angular velocity values.
+    failure_tolerance: 0.3                              # Allowed controller failure duration before reporting failure.
+    progress_checker_plugins: ["progress_checker"]      # Enabled progress checker list.
+    goal_checker_plugins: ["general_goal_checker"]      # "precise_goal_checker"
+    controller_plugins: ["FollowPath"]                  # Enabled controller list.
+    use_realtime_priority: false                        # Run the controller with real-time scheduling priority.
 
     # Progress checker parameters
-    progress_checker:
-      plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.5
-      movement_time_allowance: 10.0
+    progress_checker:                                   # Path progress validation settings.
+      plugin: "nav2_controller::SimpleProgressChecker"  # Fails navigation if the robot does not make enough progress in time.
+      required_movement_radius: 0.5                     # Minimum progress distance required within the time limit.
+      movement_time_allowance: 10.0                     # Time allowed to make the required progress.
     # Goal checker parameters
     #precise_goal_checker:
     #  plugin: "nav2_controller::SimpleGoalChecker"
     #  xy_goal_tolerance: 0.25
     #  yaw_goal_tolerance: 0.25
     #  stateful: True
-    general_goal_checker:
-      stateful: True
-      plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.25
-    FollowPath:
-      plugin: "nav2_mppi_controller::MPPIController"
-      time_steps: 56
-      model_dt: 0.05
-      batch_size: 2000
-      ax_max: 3.0
-      ax_min: -3.0
-      ay_max: 3.0
-      ay_min: -3.0
-      az_max: 3.5
-      vx_std: 0.2
-      vy_std: 0.2
-      wz_std: 0.4
-      vx_max: 0.5
-      vx_min: -0.35
-      vy_max: 0.5
-      wz_max: 1.9
-      iteration_count: 1
-      prune_distance: 1.7
-      transform_tolerance: 0.1
-      temperature: 0.3
-      gamma: 0.015
-      motion_model: "DiffDrive"
-      visualize: true
-      regenerate_noises: true
-      TrajectoryVisualizer:
-        trajectory_step: 5
-        time_step: 3
-      AckermannConstraints:
-        min_turning_r: 0.2
+    general_goal_checker:                               # Goal completion validation settings.
+      stateful: True                                    # Keep the successful position check while checking final heading.
+      plugin: "nav2_controller::SimpleGoalChecker"      # Checks position and heading tolerances at the goal.
+      xy_goal_tolerance: 0.25                           # Allowed distance from the goal position, in meters.
+      yaw_goal_tolerance: 0.25                          # Allowed heading error at the goal, in radians.
+    FollowPath:                                         # Path-following MPPI controller settings.
+      plugin: "nav2_mppi_controller::MPPIController"    # Samples and scores motion trajectories to follow the path.
+      time_steps: 56                                    # Number of future motion steps simulated per trajectory.
+      model_dt: 0.05                                    # Duration of each simulated motion step, in seconds.
+      batch_size: 2000                                  # Number of candidate trajectories sampled each cycle.
+      ax_max: 3.0                                       # Maximum forward acceleration.
+      ax_min: -3.0                                      # Minimum forward acceleration (maximum braking).
+      ay_max: 3.0                                       # Maximum lateral acceleration.
+      ay_min: -3.0                                      # Minimum lateral acceleration.
+      az_max: 3.5                                       # Maximum angular acceleration.
+      vx_std: 0.2                                       # Sampling spread for forward velocity.
+      vy_std: 0.2                                       # Sampling spread for lateral velocity.
+      wz_std: 0.4                                       # Sampling spread for angular velocity.
+      vx_max: 0.5                                       # Maximum forward speed.
+      vx_min: -0.35                                     # Minimum forward speed, allowing reverse motion.
+      vy_max: 0.5                                       # Maximum lateral speed.
+      wz_max: 1.9                                       # Maximum angular speed.
+      iteration_count: 1                                # Optimization iterations per controller cycle.
+      prune_distance: 1.7                               # Path distance behind the robot removed from consideration.
+      transform_tolerance: 0.1                          # Allowed delay when looking up coordinate transforms.
+      temperature: 0.3                                  # Controls how strongly trajectory costs affect sampling.
+      gamma: 0.015                                      # Controls MPPI control sequence update strength.
+      motion_model: "DiffDrive"                         # Kinematic model used to predict robot movement.
+      visualize: true                                   # Publish candidate trajectories for visualization.
+      regenerate_noises: true                           # Generate a new noise sequence for each optimization.
+      TrajectoryVisualizer:                             # Trajectory visualization settings.
+        trajectory_step: 5                              # Show every Nth trajectory point in visualization.
+        time_step: 3                                    # Show every Nth time step in visualization.
+      AckermannConstraints:                             # Vehicle turning constraints.
+        min_turning_r: 0.2                              # Smallest allowed turning radius for the vehicle.
       critics: [
         "ConstraintCritic", "CostCritic", "GoalCritic",
         "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic",
-        "PathAngleCritic", "PreferForwardCritic"]
-      ConstraintCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 4.0
-      GoalCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 5.0
-        threshold_to_consider: 1.4
-      GoalAngleCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 3.0
-        threshold_to_consider: 0.5
-      PreferForwardCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 5.0
-        threshold_to_consider: 0.5
-      CostCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 3.81
-        near_collision_cost: 253
-        critical_cost: 300.0
-        consider_footprint: false
-        collision_cost: 1000000.0
-        near_goal_distance: 1.0
-        trajectory_point_step: 2
-      PathAlignCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 14.0
-        max_path_occupancy_ratio: 0.05
-        trajectory_point_step: 4
-        threshold_to_consider: 0.5
-        offset_from_furthest: 20
-        use_path_orientations: false
-      PathFollowCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 5.0
-        offset_from_furthest: 5
-        threshold_to_consider: 1.4
-      PathAngleCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 2.0
-        offset_from_furthest: 4
-        threshold_to_consider: 0.5
-        max_angle_to_furthest: 1.0
-        mode: 0
+        "PathAngleCritic", "PreferForwardCritic"]       # Trajectory scoring critics used by MPPI.
+      ConstraintCritic:                                 # Motion constraint scoring settings.
+        enabled: true                                   # Turn this feature or critic on or off.
+        cost_power: 1                                   # Exponent applied to this critic cost.
+        cost_weight: 4.0                                # Influence of this critic on trajectory selection.
+      GoalCritic:                                       # Distance-to-goal scoring settings.
+        enabled: true                                   # Turn this feature or critic on or off.
+        cost_power: 1                                   # Exponent applied to this critic cost.
+        cost_weight: 5.0                                # Influence of this critic on trajectory selection.
+        threshold_to_consider: 1.4                      # Distance within which this critic becomes active.
+      GoalAngleCritic:                                  # Goal heading scoring settings.
+        enabled: true                                   # Turn this feature or critic on or off.
+        cost_power: 1                                   # Exponent applied to this critic cost.
+        cost_weight: 3.0                                # Influence of this critic on trajectory selection.
+        threshold_to_consider: 0.5                      # Distance within which this critic becomes active.
+      PreferForwardCritic:                              # Forward-motion preference scoring settings.
+        enabled: true                                   # Turn this feature or critic on or off.
+        cost_power: 1                                   # Exponent applied to this critic cost.
+        cost_weight: 5.0                                # Influence of this critic on trajectory selection.
+        threshold_to_consider: 0.5                      # Distance within which this critic becomes active.
+      CostCritic:                                       # Obstacle-cost scoring settings.
+        enabled: true                                   # Turn this feature or critic on or off.
+        cost_power: 1                                   # Exponent applied to this critic cost.
+        cost_weight: 3.81                               # Influence of this critic on trajectory selection.
+        near_collision_cost: 253                        # Costmap value treated as near collision.
+        critical_cost: 300.0                            # Costmap value treated as critically unsafe.
+        consider_footprint: false                       # Score the full robot footprint against obstacles.
+        collision_cost: 1000000.0                       # Penalty assigned to a predicted collision.
+        near_goal_distance: 1.0                         # Distance from goal where obstacle scoring changes.
+        trajectory_point_step: 2                        # Evaluate every Nth point on each trajectory.
+      PathAlignCritic:                                  # Trajectory alignment-to-path scoring settings.
+        enabled: true                                   # Turn this feature or critic on or off.
+        cost_power: 1                                   # Exponent applied to this critic cost.
+        cost_weight: 14.0                               # Influence of this critic on trajectory selection.
+        max_path_occupancy_ratio: 0.05                  # Maximum occupied fraction allowed along the path.
+        trajectory_point_step: 4                        # Evaluate every Nth point on each trajectory.
+        threshold_to_consider: 0.5                      # Distance within which this critic becomes active.
+        offset_from_furthest: 20                        # Path point offset used as the critic target.
+        use_path_orientations: false                    # Use path headings when scoring alignment.
+      PathFollowCritic:                                 # Path progress scoring settings.
+        enabled: true                                   # Turn this feature or critic on or off.
+        cost_power: 1                                   # Exponent applied to this critic cost.
+        cost_weight: 5.0                                # Influence of this critic on trajectory selection.
+        offset_from_furthest: 5                         # Path point offset used as the critic target.
+        threshold_to_consider: 1.4                      # Distance within which this critic becomes active.
+      PathAngleCritic:                                  # Path heading scoring settings.
+        enabled: true                                   # Turn this feature or critic on or off.
+        cost_power: 1                                   # Exponent applied to this critic cost.
+        cost_weight: 2.0                                # Influence of this critic on trajectory selection.
+        offset_from_furthest: 4                         # Path point offset used as the critic target.
+        threshold_to_consider: 0.5                      # Distance within which this critic becomes active.
+        max_angle_to_furthest: 1.0                      # Largest heading difference considered by this critic.
+        mode: 0                                         # Selects the path-angle scoring behavior.
       # TwirlingCritic:
       #   enabled: true
       #   twirling_cost_power: 1
       #   twirling_cost_weight: 10.0
 
+
+# Local costmap node: builds a rolling nearby obstacle map for reactive control.
 local_costmap:
   local_costmap:
-    ros__parameters:
-      update_frequency: 5.0
-      publish_frequency: 2.0
-      global_frame: odom
-      robot_base_frame: base_link
-      rolling_window: true
-      width: 3
-      height: 3
-      resolution: 0.05
-      robot_radius: 0.22
-      plugins: ["voxel_layer", "inflation_layer"]
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.70
-      voxel_layer:
-        plugin: "nav2_costmap_2d::VoxelLayer"
-        enabled: True
-        publish_voxel_map: True
-        origin_z: 0.0
-        z_resolution: 0.05
-        z_voxels: 16
-        max_obstacle_height: 2.0
-        mark_threshold: 0
-        observation_sources: scan
-        scan:
-          topic: /scan
-          max_obstacle_height: 2.0
-          clearing: True
-          marking: True
-          data_type: "LaserScan"
-          raytrace_max_range: 3.0
-          raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
-        map_subscribe_transient_local: True
-      always_send_full_costmap: True
+    ros__parameters:                               # Parameters consumed by this ROS node.
+      update_frequency: 5.0                        # Rate at which the costmap incorporates sensor data.
+      publish_frequency: 2.0                       # Rate at which the costmap is published.
+      global_frame: odom                           # Frame used for global navigation poses and paths.
+      robot_base_frame: base_link                  # Frame attached to the robot body.
+      rolling_window: true                         # Move this local map with the robot.
+      width: 3                                     # Costmap width in meters.
+      height: 3                                    # Costmap height in meters.
+      resolution: 0.05                             # Costmap cell size in meters.
+      robot_radius: 0.22                           # Circular robot footprint radius in meters.
+      plugins: ["voxel_layer", "inflation_layer"]  # Enabled costmap plugin list.
+      inflation_layer:                             # Obstacle inflation costmap layer.
+        plugin: "nav2_costmap_2d::InflationLayer"  # Adds rising obstacle costs around lethal cells.
+        cost_scaling_factor: 3.0                   # How quickly inflation costs fall with distance.
+        inflation_radius: 0.70                     # Distance around obstacles assigned inflated costs.
+      voxel_layer:                                 # 3D obstacle voxel costmap layer.
+        plugin: "nav2_costmap_2d::VoxelLayer"      # Builds obstacles from 3D sensor observations.
+        enabled: True                              # Turn this feature or critic on or off.
+        publish_voxel_map: True                    # Publish the 3D voxel representation for inspection.
+        origin_z: 0.0                              # Vertical origin of the voxel grid.
+        z_resolution: 0.05                         # Height of each voxel slice.
+        z_voxels: 16                               # Number of vertical voxel slices.
+        max_obstacle_height: 2.0                   # Ignore obstacle returns above this height.
+        mark_threshold: 0                          # Voxel count required to mark a 2D obstacle.
+        observation_sources: scan                  # Configured sensor inputs.
+        scan:                                      # Laser scan observation configuration.
+          topic: /scan                             # ROS topic supplying this sensor or map data.
+          max_obstacle_height: 2.0                 # Ignore obstacle returns above this height.
+          clearing: True                           # Use sensor rays to clear observed free space.
+          marking: True                            # Mark detected returns as obstacles.
+          data_type: "LaserScan"                   # Message type expected from this sensor.
+          raytrace_max_range: 3.0                  # Farthest distance used to clear along sensor rays.
+          raytrace_min_range: 0.0                  # Nearest distance used to clear along sensor rays.
+          obstacle_max_range: 2.5                  # Farthest sensor return inserted as an obstacle.
+          obstacle_min_range: 0.0                  # Nearest sensor return inserted as an obstacle.
+      static_layer:                                # Static map costmap layer.
+        plugin: "nav2_costmap_2d::StaticLayer"     # Loads the fixed occupancy map into the costmap.
+        map_subscribe_transient_local: True        # Receive the latest latched map for late subscribers.
+      always_send_full_costmap: True               # Publish the complete costmap instead of updates.
 
+
+# Global costmap node: combines the static map and obstacles for route planning.
 global_costmap:
   global_costmap:
-    ros__parameters:
-      update_frequency: 1.0
-      publish_frequency: 1.0
-      global_frame: map
-      robot_base_frame: base_link
-      robot_radius: 0.22
-      resolution: 0.05
-      track_unknown_space: true
-      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
-      obstacle_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
-        enabled: True
-        observation_sources: scan
-        scan:
-          topic: /scan
-          max_obstacle_height: 2.0
-          clearing: True
-          marking: True
-          data_type: "LaserScan"
-          raytrace_max_range: 3.0
-          raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
-        map_subscribe_transient_local: True
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.7
-      always_send_full_costmap: True
+    ros__parameters:                                                  # Parameters consumed by this ROS node.
+      update_frequency: 1.0                                           # Rate at which the costmap incorporates sensor data.
+      publish_frequency: 1.0                                          # Rate at which the costmap is published.
+      global_frame: map                                               # Frame used for global navigation poses and paths.
+      robot_base_frame: base_link                                     # Frame attached to the robot body.
+      robot_radius: 0.22                                              # Circular robot footprint radius in meters.
+      resolution: 0.05                                                # Costmap cell size in meters.
+      track_unknown_space: true                                       # Keep unseen cells distinct from known free space.
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]  # Enabled costmap plugin list.
+      obstacle_layer:                                                 # 2D obstacle costmap layer.
+        plugin: "nav2_costmap_2d::ObstacleLayer"                      # Adds 2D sensor obstacles to the costmap.
+        enabled: True                                                 # Turn this feature or critic on or off.
+        observation_sources: scan                                     # Configured sensor inputs.
+        scan:                                                         # Laser scan observation configuration.
+          topic: /scan                                                # ROS topic supplying this sensor or map data.
+          max_obstacle_height: 2.0                                    # Ignore obstacle returns above this height.
+          clearing: True                                              # Use sensor rays to clear observed free space.
+          marking: True                                               # Mark detected returns as obstacles.
+          data_type: "LaserScan"                                      # Message type expected from this sensor.
+          raytrace_max_range: 3.0                                     # Farthest distance used to clear along sensor rays.
+          raytrace_min_range: 0.0                                     # Nearest distance used to clear along sensor rays.
+          obstacle_max_range: 2.5                                     # Farthest sensor return inserted as an obstacle.
+          obstacle_min_range: 0.0                                     # Nearest sensor return inserted as an obstacle.
+      static_layer:                                                   # Static map costmap layer.
+        plugin: "nav2_costmap_2d::StaticLayer"                        # Loads the fixed occupancy map into the costmap.
+        map_subscribe_transient_local: True                           # Receive the latest latched map for late subscribers.
+      inflation_layer:                                                # Obstacle inflation costmap layer.
+        plugin: "nav2_costmap_2d::InflationLayer"                     # Adds rising obstacle costs around lethal cells.
+        cost_scaling_factor: 3.0                                      # How quickly inflation costs fall with distance.
+        inflation_radius: 0.7                                         # Distance around obstacles assigned inflated costs.
+      always_send_full_costmap: True                                  # Publish the complete costmap instead of updates.
+
 
 # The yaml_filename does not need to be specified since it going to be set by defaults in launch.
 # If you'd rather set it in the yaml, remove the default "map" value in the tb3_simulation_launch.py
@@ -274,171 +285,189 @@ global_costmap:
 #   ros__parameters:
 #     yaml_filename: ""
 
+
+# Map saver node: writes occupancy maps using the configured threshold settings.
 map_saver:
-  ros__parameters:
-    save_map_timeout: 5.0
-    free_thresh_default: 0.25
-    occupied_thresh_default: 0.65
-    map_subscribe_transient_local: True
+  ros__parameters:                       # Parameters consumed by this ROS node.
+    save_map_timeout: 5.0                # Maximum time allowed to save the map.
+    free_thresh_default: 0.25            # Occupancy probability below which a cell is saved as free.
+    occupied_thresh_default: 0.65        # Occupancy probability above which a cell is saved as occupied.
+    map_subscribe_transient_local: True  # Receive the latest latched map for late subscribers.
 
+
+# Planner node: computes a path through the global costmap.
 planner_server:
-  ros__parameters:
-    expected_planner_frequency: 20.0
-    planner_plugins: ["GridBased"]
-    costmap_update_timeout: 1.0
-    GridBased:
-      plugin: "nav2_navfn_planner::NavfnPlanner"
-      tolerance: 0.5
-      use_astar: false
-      allow_unknown: true
+  ros__parameters:                                # Parameters consumed by this ROS node.
+    expected_planner_frequency: 20.0              # Expected rate of path planning requests.
+    planner_plugins: ["GridBased"]                # Enabled planner list.
+    costmap_update_timeout: 1.0                   # Maximum wait for a fresh costmap before control.
+    GridBased:                                    # Grid path planner settings.
+      plugin: "nav2_navfn_planner::NavfnPlanner"  # Computes a grid-based path through the costmap.
+      tolerance: 0.5                              # Allowed distance from the requested goal when planning.
+      use_astar: false                            # Use A* search instead of Dijkstra search.
+      allow_unknown: true                         # Permit paths through unmapped cells.
 
+
+# Smoother node: reduces sharp changes in planned paths.
 smoother_server:
-  ros__parameters:
-    smoother_plugins: ["simple_smoother"]
-    simple_smoother:
-      plugin: "nav2_smoother::SimpleSmoother"
-      tolerance: 1.0e-10
-      max_its: 1000
-      do_refinement: True
+  ros__parameters:                             # Parameters consumed by this ROS node.
+    smoother_plugins: ["simple_smoother"]      # Enabled path smoother list.
+    simple_smoother:                           # Simple path smoother settings.
+      plugin: "nav2_smoother::SimpleSmoother"  # Smooths a path while keeping it near the original route.
+      tolerance: 1.0e-10                       # Allowed distance from the requested goal when planning.
+      max_its: 1000                            # Maximum smoothing iterations.
+      do_refinement: True                      # Run an extra refinement pass after smoothing.
 
+
+# Behavior node: provides recovery and direct motion actions such as spin and backup.
 behavior_server:
-  ros__parameters:
-    local_costmap_topic: local_costmap/costmap_raw
-    global_costmap_topic: global_costmap/costmap_raw
-    local_footprint_topic: local_costmap/published_footprint
-    global_footprint_topic: global_costmap/published_footprint
-    cycle_frequency: 10.0
-    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
-    spin:
-      plugin: "nav2_behaviors::Spin"
-    backup:
-      plugin: "nav2_behaviors::BackUp"
-    drive_on_heading:
-      plugin: "nav2_behaviors::DriveOnHeading"
-    wait:
-      plugin: "nav2_behaviors::Wait"
-    assisted_teleop:
-      plugin: "nav2_behaviors::AssistedTeleop"
-    local_frame: odom
-    global_frame: map
-    robot_base_frame: base_link
-    transform_tolerance: 0.1
-    simulate_ahead_time: 2.0
-    max_rotational_vel: 1.0
-    min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+  ros__parameters:                                                                       # Parameters consumed by this ROS node.
+    local_costmap_topic: local_costmap/costmap_raw                                       # Costmap input used for nearby behavior checks.
+    global_costmap_topic: global_costmap/costmap_raw                                     # Costmap input used for global behavior checks.
+    local_footprint_topic: local_costmap/published_footprint                             # Current robot footprint in the local map.
+    global_footprint_topic: global_costmap/published_footprint                           # Current robot footprint in the global map.
+    cycle_frequency: 10.0                                                                # Rate at which behavior actions are checked.
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]  # Enabled behavior list.
+    spin:                                                                                # Settings for the in-place rotation behavior.
+      plugin: "nav2_behaviors::Spin"                                                     # Rotates the robot in place.
+    backup:                                                                              # Settings for the reverse motion behavior.
+      plugin: "nav2_behaviors::BackUp"                                                   # Moves the robot backward.
+    drive_on_heading:                                                                    # Settings for straight-line behavior motion.
+      plugin: "nav2_behaviors::DriveOnHeading"                                           # Moves the robot a set distance along a heading.
+    wait:                                                                                # Settings for the timed wait behavior.
+      plugin: "nav2_behaviors::Wait"                                                     # Holds position for a requested duration.
+    assisted_teleop:                                                                     # Settings for collision-aware manual control.
+      plugin: "nav2_behaviors::AssistedTeleop"                                           # Applies collision-aware limits to teleoperation.
+    local_frame: odom                                                                    # Coordinate frame for nearby behavior motion.
+    global_frame: map                                                                    # Frame used for global navigation poses and paths.
+    robot_base_frame: base_link                                                          # Frame attached to the robot body.
+    transform_tolerance: 0.1                                                             # Allowed delay when looking up coordinate transforms.
+    simulate_ahead_time: 2.0                                                             # Future time simulated for behavior collision checks.
+    max_rotational_vel: 1.0                                                              # Upper bound on behavior rotation speed.
+    min_rotational_vel: 0.4                                                              # Lower bound on behavior rotation speed.
+    rotational_acc_lim: 3.2                                                              # Maximum angular acceleration during behaviors.
 
+
+# Waypoint follower node: visits a sequence of goals and runs a task at each waypoint.
 waypoint_follower:
-  ros__parameters:
-    loop_rate: 20
-    stop_on_failure: false
-    action_server_result_timeout: 900.0
-    waypoint_task_executor_plugin: "wait_at_waypoint"
-    wait_at_waypoint:
-      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
-      enabled: True
-      waypoint_pause_duration: 200
+  ros__parameters:                                      # Parameters consumed by this ROS node.
+    loop_rate: 20                                       # Waypoint processing frequency.
+    stop_on_failure: false                              # Stop visiting waypoints after a task fails.
+    action_server_result_timeout: 900.0                 # How long completed action results remain available.
+    waypoint_task_executor_plugin: "wait_at_waypoint"   # Task plugin run at each waypoint.
+    wait_at_waypoint:                                   # Waypoint pause task settings.
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"  # Holds position for a requested duration.
+      enabled: True                                     # Turn this feature or critic on or off.
+      waypoint_pause_duration: 200                      # Pause duration at each waypoint, in milliseconds.
 
+
+# Route node: follows a configured route graph and applies route operations and scoring.
 route_server:
-  ros__parameters:
+  ros__parameters:                                                            # Parameters consumed by this ROS node.
     # The graph_filepath does not need to be specified since it going to be set by defaults in launch.
     # If you'd rather set it in the yaml, remove the default "graph" value in the launch file(s).
     # file & provide full path to map below. If graph config or launch default is provided, it is used
     # graph_filepath: $(find-pkg-share nav2_route)/graphs/aws_graph.geojson
-    boundary_radius_to_achieve_node: 1.0
-    radius_to_achieve_node: 2.0
-    smooth_corners: true
-    operations: ["AdjustSpeedLimit", "ReroutingService", "CollisionMonitor"]
-    ReroutingService:
-      plugin: "nav2_route::ReroutingService"
-    AdjustSpeedLimit:
-      plugin: "nav2_route::AdjustSpeedLimit"
-    CollisionMonitor:
-      plugin: "nav2_route::CollisionMonitor"
-      max_collision_dist: 3.0
-    edge_cost_functions: ["DistanceScorer", "CostmapScorer"]
-    DistanceScorer:
-      plugin: "nav2_route::DistanceScorer"
-    CostmapScorer:
-      plugin: "nav2_route::CostmapScorer"
+    boundary_radius_to_achieve_node: 1.0                                      # Route node boundary threshold for completion.
+    radius_to_achieve_node: 2.0                                               # Distance threshold for reaching a route node.
+    smooth_corners: true                                                      # Round route corners while following the graph.
+    operations: ["AdjustSpeedLimit", "ReroutingService", "CollisionMonitor"]  # Enabled route operations.
+    ReroutingService:                                                         # Route rerouting operation.
+      plugin: "nav2_route::ReroutingService"                                  # Requests a new route when the current route is blocked.
+    AdjustSpeedLimit:                                                         # Route speed-limit operation.
+      plugin: "nav2_route::AdjustSpeedLimit"                                  # Applies speed limits defined by the route.
+    CollisionMonitor:                                                         # Route collision checking operation.
+      plugin: "nav2_route::CollisionMonitor"                                  # Selects the software component that provides this behavior.
+      max_collision_dist: 3.0                                                 # Distance checked ahead for route collisions.
+    edge_cost_functions: ["DistanceScorer", "CostmapScorer"]                  # Route edge scoring functions.
+    DistanceScorer:                                                           # Route distance scoring function.
+      plugin: "nav2_route::DistanceScorer"                                    # Scores route edges by travel distance.
+    CostmapScorer:                                                            # Costmap-based route scoring function.
+      plugin: "nav2_route::CostmapScorer"                                     # Scores route edges using costmap traversal cost.
 
+
+# Velocity smoother node: limits command velocity changes before sending them to the robot.
 velocity_smoother:
-  ros__parameters:
-    smoothing_frequency: 20.0
-    stamp_smoothed_velocity_with_smoothing_time: False
-    scale_velocities: False
-    feedback: "OPEN_LOOP"
-    max_velocity: [0.5, 0.0, 2.0]
-    min_velocity: [-0.5, 0.0, -2.0]
-    max_accel: [2.5, 0.0, 3.2]
-    max_decel: [-2.5, 0.0, -3.2]
-    odom_topic: "odom"
-    odom_duration: 0.1
-    deadband_velocity: [0.0, 0.0, 0.0]
-    velocity_timeout: 1.0
+  ros__parameters:                                      # Parameters consumed by this ROS node.
+    smoothing_frequency: 20.0                           # Rate at which velocity commands are smoothed.
+    stamp_smoothed_velocity_with_smoothing_time: False  # Timestamp output commands using smoothing time.
+    scale_velocities: False                             # Scale all velocity axes together when limiting commands.
+    feedback: "OPEN_LOOP"                               # Use measured or commanded velocity as smoother feedback.
+    max_velocity: [0.5, 0.0, 2.0]                       # Forward, lateral, and angular speed limits.
+    min_velocity: [-0.5, 0.0, -2.0]                     # Minimum forward, lateral, and angular speeds.
+    max_accel: [2.5, 0.0, 3.2]                          # Forward, lateral, and angular acceleration limits.
+    max_decel: [-2.5, 0.0, -3.2]                        # Forward, lateral, and angular deceleration limits.
+    odom_topic: "odom"                                  # Odometry input used to track robot motion.
+    odom_duration: 0.1                                  # Odometry history window used by the smoother.
+    deadband_velocity: [0.0, 0.0, 0.0]                  # Velocities below these values are treated as zero.
+    velocity_timeout: 1.0                               # Stop output after commands have been absent this long.
 
+
+# Collision monitor node: checks sensor data and intervenes in velocity commands near hazards.
 collision_monitor:
-  ros__parameters:
-    base_frame_id: "base_link"
-    odom_frame_id: "odom"
-    cmd_vel_in_topic: "cmd_vel_smoothed"
-    cmd_vel_out_topic: "cmd_vel"
-    state_topic: "collision_monitor_state"
-    transform_tolerance: 0.2
-    source_timeout: 1.0
-    base_shift_correction: True
-    stop_pub_timeout: 2.0
+  ros__parameters:                                           # Parameters consumed by this ROS node.
+    base_frame_id: "base_link"                               # Robot body frame used for sensor and command transforms.
+    odom_frame_id: "odom"                                    # Odometry frame used for motion tracking.
+    cmd_vel_in_topic: "cmd_vel_smoothed"                     # Incoming velocity command topic.
+    cmd_vel_out_topic: "cmd_vel"                             # Velocity command topic sent onward to the robot.
+    state_topic: "collision_monitor_state"                   # Topic publishing collision monitor state.
+    transform_tolerance: 0.2                                 # Allowed delay when looking up coordinate transforms.
+    source_timeout: 1.0                                      # Treat sensor data as stale after this interval.
+    base_shift_correction: True                              # Account for robot movement while processing sensor data.
+    stop_pub_timeout: 2.0                                    # How long to keep publishing a stop command.
     # Polygons represent zone around the robot for "stop", "slowdown" and "limit" action types,
     # and robot footprint for "approach" action type.
-    polygons: ["FootprintApproach"]
-    FootprintApproach:
-      type: "polygon"
-      action_type: "approach"
-      footprint_topic: "/local_costmap/published_footprint"
-      time_before_collision: 1.2
-      simulation_time_step: 0.1
-      min_points: 6
-      visualize: False
-      enabled: True
-    observation_sources: ["scan"]
-    scan:
-      type: "scan"
-      topic: "scan"
-      min_height: 0.15
-      max_height: 2.0
-      enabled: True
+    polygons: ["FootprintApproach"]                          # Safety zones checked against sensor observations.
+    FootprintApproach:                                       # Collision approach zone settings.
+      type: "polygon"                                        # Shape or data type used by this configuration.
+      action_type: "approach"                                # Response applied when this zone is triggered.
+      footprint_topic: "/local_costmap/published_footprint"  # Topic providing the current robot outline.
+      time_before_collision: 1.2                             # Stop or slow if collision is predicted within this time.
+      simulation_time_step: 0.1                              # Time increment used in forward collision simulation.
+      min_points: 6                                          # Minimum sensor points required to trigger this zone.
+      visualize: False                                       # Publish candidate trajectories for visualization.
+      enabled: True                                          # Turn this feature or critic on or off.
+    observation_sources: ["scan"]                            # Configured sensor inputs.
+    scan:                                                    # Laser scan observation configuration.
+      type: "scan"                                           # Shape or data type used by this configuration.
+      topic: "scan"                                          # ROS topic supplying this sensor or map data.
+      min_height: 0.15                                       # Ignore sensor points below this height.
+      max_height: 2.0                                        # Ignore sensor points above this height.
+      enabled: True                                          # Turn this feature or critic on or off.
 
+
+# Docking node: controls approach to and departure from configured charging docks.
 docking_server:
-  ros__parameters:
-    controller_frequency: 50.0
-    initial_perception_timeout: 5.0
-    wait_charge_timeout: 5.0
-    dock_approach_timeout: 30.0
-    undock_linear_tolerance: 0.05
-    undock_angular_tolerance: 0.1
-    max_retries: 3
-    base_frame: "base_link"
-    fixed_frame: "odom"
-    dock_backwards: false
-    dock_prestaging_tolerance: 0.5
+  ros__parameters:                                          # Parameters consumed by this ROS node.
+    controller_frequency: 50.0                              # Rate at which velocity commands are computed.
+    initial_perception_timeout: 5.0                         # Maximum wait for dock detection during startup.
+    wait_charge_timeout: 5.0                                # Maximum wait for charging confirmation.
+    dock_approach_timeout: 30.0                             # Maximum duration for a docking approach.
+    undock_linear_tolerance: 0.05                           # Allowed linear error when confirming undocking.
+    undock_angular_tolerance: 0.1                           # Allowed heading error when confirming undocking.
+    max_retries: 3                                          # Docking attempts before reporting failure.
+    base_frame: "base_link"                                 # Robot body frame used by docking control.
+    fixed_frame: "odom"                                     # Stable reference frame used during docking.
+    dock_backwards: false                                   # Approach the dock while driving in reverse.
+    dock_prestaging_tolerance: 0.5                          # Allowed error at the dock staging pose.
 
     # Types of docks
-    dock_plugins: ['simple_charging_dock']
-    simple_charging_dock:
-      plugin: 'opennav_docking::SimpleChargingDock'
-      docking_threshold: 0.05
-      staging_x_offset: -0.7
-      use_external_detection_pose: true
-      use_battery_status: false # true
-      use_stall_detection: false # true
+    dock_plugins: ['simple_charging_dock']                  # Enabled dock type list.
+    simple_charging_dock:                                   # Charging dock type settings.
+      plugin: 'opennav_docking::SimpleChargingDock'         # Provides pose-based charging dock approach behavior.
+      docking_threshold: 0.05                               # Distance at which the robot is considered docked.
+      staging_x_offset: -0.7                                # Longitudinal offset of the staging pose from the dock.
+      use_external_detection_pose: true                     # Use an externally detected dock pose.
+      use_battery_status: false                             # Use battery messages to confirm charging.
+      use_stall_detection: false                            # Use motor stall signals to confirm docking.
 
-      external_detection_timeout: 1.0
-      external_detection_translation_x: -0.18
-      external_detection_translation_y: 0.0
-      external_detection_rotation_roll: -1.57
-      external_detection_rotation_pitch: -1.57
-      external_detection_rotation_yaw: 0.0
-      filter_coef: 0.1
+      external_detection_timeout: 1.0                       # Discard dock detections older than this interval.
+      external_detection_translation_x: -0.18               # Detected dock pose translation along X.
+      external_detection_translation_y: 0.0                 # Detected dock pose translation along Y.
+      external_detection_rotation_roll: -1.57               # Detected dock pose roll correction in radians.
+      external_detection_rotation_pitch: -1.57              # Detected dock pose pitch correction in radians.
+      external_detection_rotation_yaw: 0.0                  # Detected dock pose heading correction in radians.
+      filter_coef: 0.1                                      # Smoothing coefficient for external dock detections.
 
     # Dock instances
     # The following example illustrates configuring dock instances.
@@ -448,29 +477,31 @@ docking_server:
     #   frame: map
     #   pose: [0.0, 0.0, 0.0]
 
-    controller:
-      k_phi: 3.0
-      k_delta: 2.0
-      v_linear_min: 0.15
-      v_linear_max: 0.15
-      use_collision_detection: true
-      costmap_topic: "local_costmap/costmap_raw"
-      footprint_topic: "local_costmap/published_footprint"
-      transform_tolerance: 0.1
-      projection_time: 5.0
-      simulation_step: 0.1
-      dock_collision_threshold: 0.3
+    controller:                                             # Dock approach controller settings.
+      k_phi: 3.0                                            # Heading error feedback gain for dock approach.
+      k_delta: 2.0                                          # Lateral error feedback gain for dock approach.
+      v_linear_min: 0.15                                    # Minimum forward speed during dock approach.
+      v_linear_max: 0.15                                    # Maximum forward speed during dock approach.
+      use_collision_detection: true                         # Check predicted docking motion for collisions.
+      costmap_topic: "local_costmap/costmap_raw"            # Costmap used for docking collision checks.
+      footprint_topic: "local_costmap/published_footprint"  # Topic providing the current robot outline.
+      transform_tolerance: 0.1                              # Allowed delay when looking up coordinate transforms.
+      projection_time: 5.0                                  # How far ahead docking collision checks simulate motion.
+      simulation_step: 0.1                                  # Time increment for docking motion simulation.
+      dock_collision_threshold: 0.3                         # Cost threshold that blocks docking motion.
 
+
+# Loopback simulator node: generates simulated odometry and laser scans from velocity commands.
 loopback_simulator:
-  ros__parameters:
-    base_frame_id: "base_link"
-    odom_frame_id: "odom"
-    map_frame_id: "map"
-    scan_frame_id: "base_scan"  # tb4_loopback_simulator.launch.py remaps to 'rplidar_link'
-    update_duration: 0.02
-    scan_range_min: 0.05
-    scan_range_max: 30.0
-    scan_angle_min: -3.1415
-    scan_angle_max: 3.1415
-    scan_angle_increment: 0.02617
-    scan_use_inf: true
+  ros__parameters:                 # Parameters consumed by this ROS node.
+    base_frame_id: "base_link"     # Robot body frame used for sensor and command transforms.
+    odom_frame_id: "odom"          # Odometry frame used for motion tracking.
+    map_frame_id: "map"            # Map coordinate frame used by the simulator.
+    scan_frame_id: "base_scan"     # tb4_loopback_simulator.launch.py remaps to 'rplidar_link'
+    update_duration: 0.02          # Time between simulator state updates.
+    scan_range_min: 0.05           # Minimum distance reported by simulated laser scans.
+    scan_range_max: 30.0           # Maximum distance reported by simulated laser scans.
+    scan_angle_min: -3.1415        # Starting angle of the simulated laser scan.
+    scan_angle_max: 3.1415         # Ending angle of the simulated laser scan.
+    scan_angle_increment: 0.02617  # Angular spacing between simulated scan samples.
+    scan_use_inf: true             # Represent no-return scan readings as infinity.
